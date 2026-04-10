@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico" />
+  <title>AI Orchestration — An introduction</title>
+  <style>
+    /* ── Theme tokens ── */
+    :root {
+      --bg-page: #1a1a18;
+      --bg-card: #242422;
+      --bg-surface: #2c2c2a;
+      --bg-surface2: #323230;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-mid: rgba(255, 255, 255, 0.13);
+      --text-primary: #edecea;
+      --text-body: #b4b2a9;
+      --text-muted: #888780;
+      --text-faint: #5f5e5a;
+      --accent: #7f77dd;
+      --accent-bg: #26215c;
+      --accent-text: #afa9ec;
+      --fw-bg: #26215c;
+      --fw-text: #afa9ec;
+      --toggle-bg: #3c3a36;
+      --toggle-icon: #edecea;
+
+      /* SVG node colours — dark */
+      --c-gray-fill: #444441;
+      --c-gray-stroke: #b4b2a9;
+      --c-gray-text: #d3d1c7;
+      --c-purple-fill: #3c3489;
+      --c-purple-stroke: #afa9ec;
+      --c-purple-text: #cecbf6;
+      --c-teal-fill: #085041;
+      --c-teal-stroke: #5dcaa5;
+      --c-teal-text: #9fe1cb;
+      --c-amber-fill: #633806;
+      --c-amber-stroke: #ef9f27;
+      --c-amber-text: #fac775;
+      --c-coral-fill: #712b13;
+      --c-coral-stroke: #f0997b;
+      --c-coral-text: #f5c4b3;
+      /* --ts-fill: #5f5e5a; */
+      --ts-fill: #888780;
+      --panel-label: #edecea;
+      --diagram-arrow: #888780;
+    }
+
+    [data-theme="light"] {
+      --bg-page: #f5f4ef;
+      --bg-card: #ffffff;
+      --bg-surface: #faf9f6;
+      --bg-surface2: #f1efe8;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-mid: rgba(0, 0, 0, 0.12);
+      --text-primary: #1a1a18;
+      --text-body: #3d3d3a;
+      --text-muted: #6b6a64;
+      --text-faint: #888780;
+      --accent: #534ab7;
+      --accent-bg: #eeedfe;
+      --accent-text: #3c3489;
+      --fw-bg: #eeedfe;
+      --fw-text: #3c3489;
+      --toggle-bg: #e4e2da;
+      --toggle-icon: #3c3489;
+
+      --c-gray-fill: #f1efe8;
+      --c-gray-stroke: #5f5e5a;
+      --c-gray-text: #444441;
+      --c-purple-fill: #eeedfe;
+      --c-purple-stroke: #534ab7;
+      --c-purple-text: #3c3489;
+      --c-teal-fill: #e1f5ee;
+      --c-teal-stroke: #0f6e56;
+      --c-teal-text: #085041;
+      --c-amber-fill: #faeeda;
+      --c-amber-stroke: #854f0b;
+      --c-amber-text: #633806;
+      --c-coral-fill: #faece7;
+      --c-coral-stroke: #993c1d;
+      --c-coral-text: #712b13;
+      --ts-fill: #888780;
+      --panel-label: #1a1a18;
+      --diagram-arrow: #888780;
+    }
+
+    /* ── Reset & base ── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--text-body);
+      background: var(--bg-page);
+      padding: 2rem 1rem 4rem;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    .page {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 3rem;
+      border: 1px solid var(--border);
+      transition: background 0.25s, border-color 0.25s;
+    }
+
+    /* ── Theme toggle ── */
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    #theme-toggle {
+      flex-shrink: 0;
+      margin-top: 4px;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border-mid);
+      background: var(--toggle-bg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, border-color 0.2s;
+      padding: 0;
+    }
+
+    #theme-toggle:hover {
+      border-color: var(--accent);
+    }
+
+    #theme-toggle svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* show the right icon per theme */
+    #icon-moon {
+      display: block;
+    }
+
+    #icon-sun {
+      display: none;
+    }
+
+    [data-theme="light"] #icon-moon {
+      display: none;
+    }
+
+    [data-theme="light"] #icon-sun {
+      display: block;
+    }
+
+    /* ── Typography ── */
+    .subtitle {
+      font-size: 15px;
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+    }
+
+    h2 {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin: 2.5rem 0 0.75rem;
+    }
+
+    h3 {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin: 2rem 0 0.5rem;
+    }
+
+    p {
+      color: var(--text-body);
+      margin-bottom: 1rem;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    strong {
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    em {
+      font-style: italic;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 2.5rem 0;
+    }
+
+    /* ── Section dividers ── */
+    .section-label {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-text);
+      background: var(--accent-bg);
+      border-radius: 4px;
+      padding: 2px 8px;
+      margin-bottom: 1rem;
+    }
+
+    /* ── Trait / summary cards ── */
+    .card-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin: 1rem 0 2rem;
+    }
+
+    .card-list li,
+    .summary-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      transition: background 0.25s, border-color 0.25s;
+    }
+
+    .card-list li strong,
+    .summary-card strong {
+      display: block;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 0.2rem;
+    }
+
+    .card-list li span,
+    .summary-card span {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .summary-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin: 1rem 0 1.5rem;
+    }
+
+    /* ── Frameworks pill ── */
+    .frameworks {
+      background: var(--fw-bg);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      font-size: 15px;
+      color: var(--fw-text);
+      margin-top: 1rem;
+      transition: background 0.25s;
+    }
+
+    /* ── Callout / test box ── */
+    .callout {
+      background: var(--accent-bg);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 1rem 1.25rem;
+      margin: 1.5rem 0;
+      font-size: 15px;
+      color: var(--accent-text);
+      transition: background 0.25s;
+    }
+
+    .test-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin-top: 1.5rem;
+      transition: background 0.25s, border-color 0.25s;
+    }
+
+    .test-box p {
+      font-size: 15px;
+    }
+
+    .test-box p+p {
+      margin-top: 0.75rem;
+    }
+
+    /* ── Diagrams ── */
+    .diagram-wrap {
+      margin: 1.5rem 0 2rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem 1rem;
+      overflow-x: auto;
+      transition: background 0.25s, border-color 0.25s;
+    }
+
+    .diagram-wrap svg {
+      display: block;
+      width: 100%;
+    }
+
+    .diagram-caption {
+      font-size: 13px;
+      color: var(--text-faint);
+      text-align: center;
+      margin-top: 0.5rem;
+    }
+
+    /* ── SVG node colour classes (driven by CSS vars) ── */
+    .c-gray>rect,
+    .c-gray>circle {
+      fill: var(--c-gray-fill);
+      stroke: var(--c-gray-stroke);
+      stroke-width: 0.5;
+    }
+
+    .c-purple>rect,
+    .c-purple>circle {
+      fill: var(--c-purple-fill);
+      stroke: var(--c-purple-stroke);
+      stroke-width: 0.8;
+    }
+
+    .c-teal>rect,
+    .c-teal>circle {
+      fill: var(--c-teal-fill);
+      stroke: var(--c-teal-stroke);
+      stroke-width: 0.5;
+    }
+
+    .c-amber>rect,
+    .c-amber>circle {
+      fill: var(--c-amber-fill);
+      stroke: var(--c-amber-stroke);
+      stroke-width: 0.5;
+    }
+
+    .c-coral>rect,
+    .c-coral>circle {
+      fill: var(--c-coral-fill);
+      stroke: var(--c-coral-stroke);
+      stroke-width: 0.5;
+    }
+
+    .c-gray text {
+      fill: var(--c-gray-text);
+    }
+
+    .c-purple text {
+      fill: var(--c-purple-text);
+    }
+
+    .c-teal text {
+      fill: var(--c-teal-text);
+    }
+
+    .c-amber text {
+      fill: var(--c-amber-text);
+    }
+
+    .c-coral text {
+      fill: var(--c-coral-text);
+    }
+
+    .arr {
+      stroke: var(--diagram-arrow);
+      stroke-width: 1.5;
+      fill: none;
+    }
+
+    .th {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .ts {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 400;
+      fill: var(--ts-fill);
+    }
+
+    .panel-title {
+      fill: var(--panel-label);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+
+    <!-- ══════════════════════════════════════════
+       SECTION 1 — Overview
+  ═══════════════════════════════════════════ -->
+    <div class="page-header">
+      <h1>AI Orchestration</h1>
+      <button id="theme-toggle" aria-label="Toggle dark/light mode">
+        <!-- Moon icon (shown in dark mode) -->
+        <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="var(--toggle-icon)" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
+        </svg>
+        <!-- Sun icon (shown in light mode) -->
+        <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="var(--toggle-icon)" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5" />
+          <line x1="12" y1="1" x2="12" y2="3" />
+          <line x1="12" y1="21" x2="12" y2="23" />
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+          <line x1="1" y1="12" x2="3" y2="12" />
+          <line x1="21" y1="12" x2="23" y2="12" />
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+        </svg>
+      </button>
+    </div>
+    <p class="subtitle">A visual breakdown of how it works — architecture, flows, patterns, and a real-world use case
+    </p>
+
+    <p>In the modern world, many problems involving AI require a complex interplay between the pieces. Coordinating
+      these interactions requires AI Orchestration.
+      <strong>AI Orchestration</strong> is the practice of coordinating multiple AI models, tools, and agents to
+      accomplish complex tasks that no single model can handle alone. Think of it like a conductor directing an
+      orchestra — an orchestrator delegates work, routes information, and synthesizes outputs from many specialized
+      components.
+    </p>
+
+    <p>Let's start with a nice high-level architecture of what an orchestration system looks like:</p>
+
+    <!-- Diagram 1: Architecture -->
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 680 520" role="img" xmlns="http://www.w3.org/2000/svg">
+        <title>AI Orchestration Architecture</title>
+        <desc>Structural diagram showing an orchestrator layer coordinating multiple specialized agents, tools, and
+          memory/storage components.</desc>
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+            orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </marker>
+        </defs>
+        <g class="c-gray">
+          <rect x="250" y="20" width="180" height="44" rx="8" />
+          <text class="th" x="340" y="42" text-anchor="middle" dominant-baseline="central">User / application</text>
+        </g>
+        <line x1="340" y1="64" x2="340" y2="100" class="arr" marker-end="url(#a1)" />
+        <g class="c-purple">
+          <rect x="150" y="100" width="380" height="60" rx="10" />
+          <text class="th" x="340" y="124" text-anchor="middle" dominant-baseline="central">Orchestrator (planner +
+            router)</text>
+          <text class="ts" x="340" y="146" text-anchor="middle" dominant-baseline="central">Breaks goals into tasks,
+            delegates, synthesizes results</text>
+        </g>
+        <line x1="230" y1="160" x2="130" y2="220" class="arr" marker-end="url(#a1)" />
+        <line x1="340" y1="160" x2="340" y2="220" class="arr" marker-end="url(#a1)" />
+        <line x1="450" y1="160" x2="550" y2="220" class="arr" marker-end="url(#a1)" />
+        <g class="c-teal">
+          <rect x="50" y="220" width="160" height="56" rx="8" />
+          <text class="th" x="130" y="244" text-anchor="middle" dominant-baseline="central">Research agent</text>
+          <text class="ts" x="130" y="262" text-anchor="middle" dominant-baseline="central">Web search +
+            retrieval</text>
+        </g>
+        <g class="c-teal">
+          <rect x="260" y="220" width="160" height="56" rx="8" />
+          <text class="th" x="340" y="244" text-anchor="middle" dominant-baseline="central">Code agent</text>
+          <text class="ts" x="340" y="262" text-anchor="middle" dominant-baseline="central">Write + execute code</text>
+        </g>
+        <g class="c-teal">
+          <rect x="470" y="220" width="160" height="56" rx="8" />
+          <text class="th" x="550" y="244" text-anchor="middle" dominant-baseline="central">Tool-use agent</text>
+          <text class="ts" x="550" y="262" text-anchor="middle" dominant-baseline="central">APIs, files,
+            databases</text>
+        </g>
+        <line x1="130" y1="276" x2="200" y2="350" class="arr" marker-end="url(#a1)" />
+        <line x1="340" y1="276" x2="340" y2="350" class="arr" marker-end="url(#a1)" />
+        <line x1="550" y1="276" x2="480" y2="350" class="arr" marker-end="url(#a1)" />
+        <g class="c-amber">
+          <rect x="50" y="350" width="580" height="56" rx="10" />
+          <text class="th" x="340" y="374" text-anchor="middle" dominant-baseline="central">Shared memory &amp; context
+            store</text>
+          <text class="ts" x="340" y="392" text-anchor="middle" dominant-baseline="central">Vector DB, conversation
+            history, intermediate results</text>
+        </g>
+        <path d="M340 350 L340 330 L530 330 L530 160" fill="none" stroke="#888780" stroke-width="1"
+          stroke-dasharray="5 4" marker-end="url(#a1)" opacity="0.4" />
+        <text class="ts" x="548" y="270" text-anchor="start" opacity="0.65">results</text>
+        <line x1="340" y1="406" x2="340" y2="455" class="arr" marker-end="url(#a1)" />
+        <g class="c-gray">
+          <rect x="245" y="455" width="190" height="44" rx="8" />
+          <text class="th" x="340" y="477" text-anchor="middle" dominant-baseline="central">Final response</text>
+        </g>
+      </svg>
+      <p class="diagram-caption">High-level architecture: orchestrator coordinates agents via a shared memory layer</p>
+    </div>
+
+    <p>The orchestrator is the brain — it plans, routes, and synthesizes. Agents are the hands — each specialized for a
+      narrow job. Now let's look at how a single task actually flows through the system, step by step:</p>
+
+    <!-- Diagram 2: Task flow -->
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 680 560" role="img" xmlns="http://www.w3.org/2000/svg">
+        <title>AI Orchestration Task Flow</title>
+        <desc>Flowchart showing how a user request moves through planning, parallel agent execution, result gathering,
+          and final synthesis.</desc>
+        <defs>
+          <marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+            orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </marker>
+        </defs>
+        <g class="c-gray">
+          <rect x="240" y="20" width="200" height="44" rx="8" />
+          <text class="th" x="340" y="42" text-anchor="middle" dominant-baseline="central">1. User submits
+            request</text>
+        </g>
+        <line x1="340" y1="64" x2="340" y2="100" class="arr" marker-end="url(#a2)" />
+        <g class="c-purple">
+          <rect x="200" y="100" width="280" height="56" rx="8" />
+          <text class="th" x="340" y="124" text-anchor="middle" dominant-baseline="central">2. Orchestrator decomposes
+            task</text>
+          <text class="ts" x="340" y="144" text-anchor="middle" dominant-baseline="central">Identifies subtasks +
+            assigns agents</text>
+        </g>
+        <line x1="340" y1="156" x2="340" y2="192" class="arr" marker-end="url(#a2)" />
+        <g class="c-amber">
+          <rect x="200" y="192" width="280" height="56" rx="8" />
+          <text class="th" x="340" y="214" text-anchor="middle" dominant-baseline="central">3. Check memory /
+            context</text>
+          <text class="ts" x="340" y="234" text-anchor="middle" dominant-baseline="central">Retrieve cached results or
+            past context</text>
+        </g>
+        <line x1="340" y1="248" x2="340" y2="278" class="arr" marker-end="url(#a2)" />
+        <polygon points="340,278 400,308 340,338 280,308" fill="none" stroke="#888780" stroke-width="1" opacity="0.5" />
+        <text class="ts" x="340" y="312" text-anchor="middle" dominant-baseline="central">Cache hit?</text>
+        <line x1="400" y1="308" x2="506" y2="308" class="arr" marker-end="url(#a2)" stroke="#888780"
+          stroke-dasharray="5 4" />
+        <text class="ts" x="452" y="300" text-anchor="middle">yes</text>
+        <g class="c-gray">
+          <rect x="506" y="286" width="120" height="44" rx="8" />
+          <text class="th" x="566" y="308" text-anchor="middle" dominant-baseline="central">Return cache</text>
+        </g>
+        <path d="M566 330 L566 492" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="5 4"
+          marker-end="url(#a2)" opacity="0.45" />
+        <line x1="340" y1="338" x2="340" y2="368" class="arr" marker-end="url(#a2)" />
+        <text class="ts" x="353" y="358" text-anchor="start">no</text>
+        <g class="c-teal">
+          <rect x="160" y="368" width="360" height="56" rx="8" />
+          <text class="th" x="340" y="390" text-anchor="middle" dominant-baseline="central">4. Agents execute in
+            parallel</text>
+          <text class="ts" x="340" y="410" text-anchor="middle" dominant-baseline="central">Search, code, API calls run
+            concurrently</text>
+        </g>
+        <line x1="340" y1="424" x2="340" y2="454" class="arr" marker-end="url(#a2)" />
+        <g class="c-purple">
+          <rect x="200" y="454" width="280" height="56" rx="8" />
+          <text class="th" x="340" y="476" text-anchor="middle" dominant-baseline="central">5. Orchestrator
+            synthesizes</text>
+          <text class="ts" x="340" y="496" text-anchor="middle" dominant-baseline="central">Merges + validates agent
+            outputs</text>
+        </g>
+        <path d="M340 510 L566 510 L566 492" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="5 4"
+          opacity="0.35" />
+      </svg>
+      <p class="diagram-caption">Task lifecycle: decompose → check cache → parallel execution → synthesize</p>
+    </div>
+
+    <p>Notice the cache check — good orchestration avoids redundant work. Finally, here's a look at the two main
+      patterns for how agents coordinate with each other:</p>
+
+    <!-- Diagram 3: Patterns -->
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 680 380" role="img" xmlns="http://www.w3.org/2000/svg">
+        <title>AI Orchestration Patterns</title>
+        <desc>Two side-by-side diagrams: centralized orchestration where one orchestrator controls all agents, and
+          decentralized peer-to-peer where agents communicate directly.</desc>
+        <defs>
+          <marker id="a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+            orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </marker>
+        </defs>
+        <rect x="30" y="16" width="290" height="340" rx="14" fill="none" stroke="#888780" stroke-width="0.5"
+          opacity="0.3" />
+        <text class="th panel-title" x="175" y="44" text-anchor="middle">Centralized orchestration</text>
+        <g class="c-purple">
+          <rect x="120" y="70" width="110" height="40" rx="8" />
+          <text class="th" x="175" y="90" text-anchor="middle" dominant-baseline="central">Orchestrator</text>
+        </g>
+        <g class="c-teal">
+          <rect x="50" y="170" width="90" height="36" rx="6" /><text class="th" x="95" y="188" text-anchor="middle"
+            dominant-baseline="central">Agent A</text>
+        </g>
+        <g class="c-teal">
+          <rect x="140" y="220" width="90" height="36" rx="6" /><text class="th" x="185" y="238" text-anchor="middle"
+            dominant-baseline="central">Agent B</text>
+        </g>
+        <g class="c-teal">
+          <rect x="230" y="170" width="90" height="36" rx="6" /><text class="th" x="275" y="188" text-anchor="middle"
+            dominant-baseline="central">Agent C</text>
+        </g>
+        <line x1="155" y1="110" x2="95" y2="170" class="arr" marker-end="url(#a3)" />
+        <line x1="175" y1="110" x2="185" y2="220" class="arr" marker-end="url(#a3)" />
+        <line x1="195" y1="110" x2="275" y2="170" class="arr" marker-end="url(#a3)" />
+        <path d="M95 206 L155 268" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"
+          marker-end="url(#a3)" opacity="0.4" />
+        <path d="M185 256 L175 268" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"
+          marker-end="url(#a3)" opacity="0.4" />
+        <path d="M275 206 L195 268" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"
+          marker-end="url(#a3)" opacity="0.4" />
+        <text class="ts" x="175" y="286" text-anchor="middle">results returned</text>
+        <text class="ts" x="175" y="328" text-anchor="middle">Single point of control</text>
+        <text class="ts" x="175" y="346" text-anchor="middle">Easier to debug + audit</text>
+        <rect x="360" y="16" width="290" height="340" rx="14" fill="none" stroke="#888780" stroke-width="0.5"
+          opacity="0.3" />
+        <text class="th panel-title" x="505" y="44" text-anchor="middle">Peer-to-peer (decentralized)</text>
+        <g class="c-coral">
+          <rect x="440" y="80" width="90" height="36" rx="6" /><text class="th" x="485" y="98" text-anchor="middle"
+            dominant-baseline="central">Agent 1</text>
+        </g>
+        <g class="c-coral">
+          <rect x="570" y="155" width="90" height="36" rx="6" /><text class="th" x="615" y="173" text-anchor="middle"
+            dominant-baseline="central">Agent 2</text>
+        </g>
+        <g class="c-coral">
+          <rect x="440" y="240" width="90" height="36" rx="6" /><text class="th" x="485" y="258" text-anchor="middle"
+            dominant-baseline="central">Agent 3</text>
+        </g>
+        <g class="c-coral">
+          <rect x="370" y="155" width="90" height="36" rx="6" /><text class="th" x="415" y="173" text-anchor="middle"
+            dominant-baseline="central">Agent 4</text>
+        </g>
+        <line x1="520" y1="98" x2="570" y2="155" class="arr" marker-end="url(#a3)" opacity="0.6" />
+        <line x1="570" y1="191" x2="530" y2="240" class="arr" marker-end="url(#a3)" opacity="0.6" />
+        <line x1="440" y1="258" x2="415" y2="191" class="arr" marker-end="url(#a3)" opacity="0.6" />
+        <line x1="415" y1="155" x2="440" y2="98" class="arr" marker-end="url(#a3)" opacity="0.6" />
+        <path d="M530 80 L415 155" fill="none" stroke="#D85A30" stroke-width="1" stroke-dasharray="4 4"
+          marker-end="url(#a3)" opacity="0.35" />
+        <path d="M615 191 L485 240" fill="none" stroke="#D85A30" stroke-width="1" stroke-dasharray="4 4"
+          marker-end="url(#a3)" opacity="0.35" />
+        <text class="ts" x="505" y="314" text-anchor="middle">Agents message each other</text>
+        <text class="ts" x="505" y="332" text-anchor="middle">More flexible, harder to trace</text>
+      </svg>
+      <p class="diagram-caption">Centralized (left) vs. peer-to-peer decentralized (right) coordination patterns</p>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-card">
+        <strong>What AI orchestration enables</strong>
+        <span>Tasks that require combining search, reasoning, code execution, and API calls in sequence or parallel;
+          multi-step workflows where later steps depend on earlier results; and switching between specialized models
+          (e.g. a cheap fast model for routing, a more powerful one for synthesis).</span>
+      </div>
+      <div class="summary-card">
+        <strong>Centralized vs. decentralized</strong>
+        <span>Centralized is easier to debug and control (one orchestrator owns the plan); decentralized lets agents
+          collaborate directly, which can be faster but is much harder to trace when things go wrong.</span>
+      </div>
+      <div class="summary-card">
+        <strong>Key challenges</strong>
+        <span>Latency (chaining LLM calls adds up), error propagation (one failed agent can cascade), context window
+          management (passing state between agents), and cost control (many parallel calls can get expensive
+          quickly).</span>
+      </div>
+    </div>
+
+    <div class="frameworks">
+      <strong>Popular frameworks:</strong> LangGraph, CrewAI, AutoGen, and Anthropic's multi-agent patterns via the
+      Claude API. Anthropic also recently released Claude Managed Agents, a cloud service that provides hosted
+      infrastructure to build, deploy, and run AI agents in production.
+      Claude Managed Agents automates complex tasks like sandboxing, orchestration, and memory management, enabling
+      faster development from prototyping to deployment.
+    </div>
+
+    <hr>
+
+    <!-- ══════════════════════════════════════════
+       SECTION 2 — Use case
+  ═══════════════════════════════════════════ -->
+    <span class="section-label">Use case</span>
+    <h2>What kinds of requests benefit most?</h2>
+
+    <p>Orchestration shines when a request has one or more of these traits:</p>
+
+    <ul class="card-list">
+      <li>
+        <strong>Multiple distinct subtasks</strong>
+        <span>If answering requires doing several different things — searching the web, querying a database, running
+          code, drafting text — no single model call handles it cleanly. Orchestration decomposes it and delegates each
+          piece.</span>
+      </li>
+      <li>
+        <strong>Steps that depend on prior results</strong>
+        <span>"Research this company, then write a personalized pitch email based on what you find" requires the
+          research to complete before the writing begins. Orchestration manages that sequencing. I have not
+          orchestrated a sequence as I wanted to get the data from a table in a PDF file, convert to JSON and look at
+          it. Then I started the process of loading it and then aggregating and running visualization tasks on
+          the data.</span>
+      </li>
+      <li>
+        <strong>Parallel workstreams</strong>
+        <span>When subtasks are independent, orchestration runs them simultaneously. "Summarize these 10 documents"
+          doesn't need to be sequential — 10 agents can work at once. Of course, you should test on one document first
+          to see if the results are what you want.</span>
+      </li>
+      <li>
+        <strong>Actions in external systems</strong>
+        <span>If the answer requires actually doing something — filing a ticket, sending an email, updating a record,
+          calling an API — you need agents with tool access, not just a conversational model.</span>
+      </li>
+      <li>
+        <strong>Personalization from memory</strong>
+        <span>When the quality of a response depends on knowing who the user is, their history, or their preferences, an
+          orchestrator can pull that context from a CRM system or memory store before generating a reply.</span>
+      </li>
+    </ul>
+
+    <hr>
+
+    <!-- ══════════════════════════════════════════
+       SECTION 3 — Customer support flow
+  ═══════════════════════════════════════════ -->
+    <span class="section-label">Simple example</span>
+    <h2>AI-powered customer support</h2>
+
+    <p>A user messages a SaaS company via a chat-bot: <em>"My invoice is wrong and I can't log into my account."</em>
+      That's two
+      problems touching billing, auth, and account data all at once. Here's how an orchestrated system handles it:</p>
+
+    <!-- Diagram 4: Customer support flow -->
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 680 620" role="img" xmlns="http://www.w3.org/2000/svg">
+        <title>AI orchestration: customer support use case</title>
+        <desc>End-to-end flow handling a dual-issue ticket — billing error plus login failure — through intent
+          detection, parallel agent execution, and synthesized response.</desc>
+        <defs>
+          <marker id="a4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+            orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </marker>
+        </defs>
+        <g class="c-gray">
+          <rect x="190" y="20" width="300" height="50" rx="8" stroke-width="0.5" />
+          <text class="th" x="340" y="40" text-anchor="middle" dominant-baseline="central">Customer message</text>
+          <text class="ts" x="340" y="58" text-anchor="middle" dominant-baseline="central">"Invoice wrong + can't log
+            in"</text>
+        </g>
+        <line x1="340" y1="70" x2="340" y2="106" class="arr" marker-end="url(#a4)" />
+        <g class="c-purple">
+          <rect x="180" y="106" width="320" height="56" rx="8" stroke-width="0.5" />
+          <text class="th" x="340" y="128" text-anchor="middle" dominant-baseline="central">Orchestrator: intent
+            detection</text>
+          <text class="ts" x="340" y="148" text-anchor="middle" dominant-baseline="central">Finds 2 intents: billing +
+            auth</text>
+        </g>
+        <path d="M280 162 L180 222" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#a4)" opacity="0.7" />
+        <path d="M400 162 L500 222" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#a4)" opacity="0.7" />
+        <g class="c-teal">
+          <rect x="60" y="222" width="220" height="56" rx="8" stroke-width="0.5" />
+          <text class="th" x="170" y="244" text-anchor="middle" dominant-baseline="central">Billing agent</text>
+          <text class="ts" x="170" y="262" text-anchor="middle" dominant-baseline="central">Queries billing API</text>
+        </g>
+        <g class="c-teal">
+          <rect x="400" y="222" width="220" height="56" rx="8" stroke-width="0.5" />
+          <text class="th" x="510" y="244" text-anchor="middle" dominant-baseline="central">Auth agent</text>
+          <text class="ts" x="510" y="262" text-anchor="middle" dominant-baseline="central">Checks auth + account
+            logs</text>
+        </g>
+        <line x1="170" y1="278" x2="170" y2="314" class="arr" marker-end="url(#a4)" />
+        <g class="c-amber">
+          <rect x="60" y="314" width="220" height="56" rx="8" stroke-width="0.5" />
+          <text class="th" x="170" y="336" text-anchor="middle" dominant-baseline="central">Finds: duplicate
+            charge</text>
+          <text class="ts" x="170" y="354" text-anchor="middle" dominant-baseline="central">Flags for refund +
+            correction</text>
+        </g>
+        <line x1="510" y1="278" x2="510" y2="314" class="arr" marker-end="url(#a4)" />
+        <g class="c-amber">
+          <rect x="400" y="314" width="220" height="56" rx="8" stroke-width="0.5" />
+          <text class="th" x="510" y="336" text-anchor="middle" dominant-baseline="central">Finds: account locked</text>
+          <text class="ts" x="510" y="354" text-anchor="middle" dominant-baseline="central">MFA flag tripped by new
+            device</text>
+        </g>
+        <path d="M170 370 L170 430 L280 430" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#a4)"
+          opacity="0.6" />
+        <path d="M510 370 L510 430 L400 430" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#a4)"
+          opacity="0.6" />
+        <g class="c-coral">
+          <rect x="180" y="408" width="320" height="56" rx="8" stroke-width="0.5" />
+          <text class="th" x="340" y="430" text-anchor="middle" dominant-baseline="central">Memory + CRM lookup</text>
+          <text class="ts" x="340" y="448" text-anchor="middle" dominant-baseline="central">3-year customer, no prior
+            issues</text>
+        </g>
+        <line x1="340" y1="464" x2="340" y2="500" class="arr" marker-end="url(#a4)" />
+        <g class="c-purple">
+          <rect x="170" y="500" width="340" height="56" rx="8" stroke-width="0.5" />
+          <text class="th" x="340" y="522" text-anchor="middle" dominant-baseline="central">Orchestrator
+            synthesizes</text>
+          <text class="ts" x="340" y="542" text-anchor="middle" dominant-baseline="central">Drafts reply + triggers
+            refund action</text>
+        </g>
+        <line x1="340" y1="556" x2="340" y2="588" class="arr" marker-end="url(#a4)" />
+        <g class="c-gray">
+          <rect x="190" y="588" width="300" height="20" rx="6" stroke-width="0.5" />
+          <text class="ts" x="340" y="598" text-anchor="middle" dominant-baseline="central">Personalized reply sent to
+            customer</text>
+        </g>
+      </svg>
+      <p class="diagram-caption">Dual-intent ticket: parallel billing + auth agents converge into one synthesized reply
+      </p>
+    </div>
+
+    <p>The power here is the <strong>parallel fan-out</strong> — both the billing agent and auth agent run at the same
+      time, cutting resolution time roughly in half. The CRM/memory lookup adds customer context that shapes the tone
+      and priority of the final reply — a 3-year customer gets a different response than a free-tier signup from
+      yesterday.</p>
+
+    <p>This pattern — detect, decompose, delegate in parallel, retrieve context, synthesize — applies across many
+      domains: healthcare triage, legal document review, financial analysis, IT helpdesk, and more.</p>
+
+    <hr>
+
+    <h2>When orchestration is overkill</h2>
+
+    <p>Orchestration adds overhead — multiple agent calls, state management, result synthesis. It only pays off when the
+      task genuinely requires it. Simple factual questions, single-turn creative writing, and basic Q&amp;A are all
+      better served by a single well-prompted model call.</p>
+
+    <div class="test-box">
+      <p>The practical test: if you could answer the request by typing one single thing into a chat window and hitting
+        send,
+        you don't need orchestration.</p>
+      <p>If you'd need to open three browser tabs, log into two systems, and cross-reference the results — that's an
+        orchestration candidate.</p>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var html = document.documentElement;
+
+      // On load: check system preference; if light, switch to light. Otherwise stay dark (default).
+      var systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var systemPrefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+      // Only override the default dark if the system explicitly says light
+      if (systemPrefersLight && !systemPrefersDark) {
+        html.setAttribute('data-theme', 'light');
+      }
+
+      document.getElementById('theme-toggle').addEventListener('click', function () {
+        var current = html.getAttribute('data-theme');
+        html.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+      });
+    })();
+  </script>
+</body>
+
+</html>
